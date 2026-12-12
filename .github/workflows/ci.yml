@@ -1,0 +1,62 @@
+name: HK Poster Font CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "font-src/**"
+      - "requirements.txt"
+      - "AGENTS.md"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "font-src/**"
+      - "requirements.txt"
+      - "AGENTS.md"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hkposter-font-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  font-quality:
+    name: Build and verify font engineering pipeline
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install pinned font toolchain
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run all 14 quality gates, build formats, and UT/IT/ST
+        run: |
+          python font-src/scripts/verify_all.py \
+            --out "$RUNNER_TEMP/hkposter-dist" \
+            --report "$RUNNER_TEMP/verify-all.json"
+      - name: Upload build and verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hkposter-font-ci-evidence
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/hkposter-dist/
+            ${{ runner.temp }}/verify-all.json
+            font-src/reports/*.json
+            font-src/reports/*.png
