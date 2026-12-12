@@ -27,6 +27,9 @@ jobs:
   font-quality:
     name: Build and verify font engineering pipeline
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 60
     steps:
       - name: Checkout
