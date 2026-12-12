@@ -95,7 +95,8 @@ def main() -> int:
     context_ok, context_output = check_agent_context_budget()
     results["agent_context_budget"] = context_ok
     outputs["agent_context_budget"] = context_output
-    print("\\n===== Agent context budget =====")
+    print()
+    print("===== Agent context budget =====")
     print(context_output)
     print(f"----- Agent context budget: {'PASS' if context_ok else 'FAIL'}")
 
