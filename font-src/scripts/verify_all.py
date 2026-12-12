@@ -6,7 +6,9 @@
     python font-src/scripts/verify_all.py
     python font-src/scripts/verify_all.py --out font-src/dist --report font-src/reports/verify-all.json
 
-检查项：
+前置门禁：根目录 AGENTS.md 必须不超过 8 KiB。
+
+字体检查项：
     1. recipe ↔ UFO 同步（font-src/src/*.py + tools/reference_recipe.py）
     2. 字形 UT（全部 masters）
     3. 构建 TTF / OTF / WOFF2
@@ -53,6 +55,18 @@ def run(label: str, command: list[str]) -> tuple[bool, str]:
     return ok, output
 
 
+
+def check_agent_context_budget(limit_bytes: int = 8192) -> tuple[bool, str]:
+    """Keep the always-loaded agent entrypoint small; detailed lessons live in docs."""
+    path = REPO_ROOT / "AGENTS.md"
+    if not path.is_file():
+        return False, "缺少根目录 AGENTS.md"
+    size = path.stat().st_size
+    if size > limit_bytes:
+        return False, f"AGENTS.md 为 {size} bytes，超过 {limit_bytes} bytes 上限"
+    return True, f"AGENTS.md 为 {size} bytes（上限 {limit_bytes} bytes）"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="集成验证")
     parser.add_argument("--out", default=str(FONT_SRC / "dist"))
@@ -77,6 +91,13 @@ def main() -> int:
 
     results: dict[str, bool] = {}
     outputs: dict[str, str] = {}
+
+    context_ok, context_output = check_agent_context_budget()
+    results["agent_context_budget"] = context_ok
+    outputs["agent_context_budget"] = context_output
+    print("\\n===== Agent context budget =====")
+    print(context_output)
+    print(f"----- Agent context budget: {'PASS' if context_ok else 'FAIL'}")
 
     results["check_recipes"], outputs["check_recipes"] = run(
         "1/14 recipe 同步", [PY, str(SCRIPT_DIR / "check_recipes.py")]
